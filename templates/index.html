@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>File Library</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=3">
+  <script src="{{ url_for('static', filename='app.js') }}?v=3" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner wrap">
+      <div>
+        <h1>File Library</h1>
+        <p class="subtitle">
+          {% if is_host %}
+            Files shared from this Mac to your home network.
+          {% else %}
+            Host files are shared with everyone; your uploads are private to this browser.
+          {% endif %}
+        </p>
+      </div>
+      {% if is_host %}
+        <span class="badge badge-host">Host mode · this Mac</span>
+      {% else %}
+        <span class="badge">User mode</span>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}" role="status">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <section class="panel">
+      <h2>Upload a file</h2>
+      <form id="upload-form" method="post" action="{{ url_for('upload') }}"
+            data-current-file-name="{{ my_files[0].original_name if (not is_host and my_files) else '' }}"
+            enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div id="drop-zone" class="drop-zone">
+          <label class="drop-label" for="file-input">Choose a file, drop it here, or paste it (Ctrl+V)</label>
+          <input id="file-input" type="file" name="file" required>
+          <p id="selected-file" class="hint">Any file type and size.</p>
+        </div>
+        {% if not is_host %}
+          <p class="hint">You keep one file here: uploading a new file replaces your previous one. You can delete your file below at any time.</p>
+        {% endif %}
+        <p id="replace-warning" class="warning" hidden></p>
+
+        <div class="field-row">
+          <div class="field grow">
+            <label for="file-name">File name <span class="optional">(optional)</span></label>
+            <input id="file-name" type="text" name="file_name" maxlength="255"
+                   placeholder="e.g. Tax return 2026">
+            <p class="hint">The saved file will use this name, keeping the original ending (e.g. <code>.pdf</code>, <code>.png</code>). Leave blank to keep the uploaded name.</p>
+          </div>
+          <button id="upload-btn" class="primary upload-btn" type="submit">{{ 'Replace my file' if (not is_host and my_files) else 'Upload' }}</button>
+        </div>
+
+        <div id="upload-progress-wrap" class="progress-wrap" hidden>
+          <div class="progress-track"><div id="upload-progress" class="progress-bar"></div></div>
+          <span id="upload-progress-text">0%</span>
+        </div>
+        <p id="upload-error" class="error" hidden></p>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <h2>{{ 'All files' if is_host else 'Host files + my file' }}</h2>
+        <input id="search" type="search" placeholder="Search filename…" aria-label="Search files">
+      </div>
+      <p id="no-matches" class="hint" hidden>No files match your search.</p>
+
+      <div id="library-results" data-version="{{ library_version }}">
+        {% include "_library.html" %}
+      </div>
+    </section>
+
+    <footer class="hint footer">
+      {% if is_host %}
+        Share the LAN address with your network:
+        {% if lan_ip %}<code>http://{{ lan_ip }}:2137</code>{% else %}<code>http://&lt;your Mac LAN IP&gt;:2137</code>{% endif %}
+      {% else %}
+        You are connected as a basic user. The host can see all files on this site.
+      {% endif %}
+    </footer>
+  </main>
+</body>
+</html>

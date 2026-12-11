@@ -1,0 +1,75 @@
+{% macro file_item(f) %}
+{% set can_edit = is_host or (not is_host and f.owner_type == 'user' and identity and f.owner_id == identity.id) %}
+<article class="file-item" id="file-{{ f.id }}" data-file-id="{{ f.id }}">
+  <div class="file-main">
+    <div class="rename-wrap">
+      <span class="file-title" data-file-title>{{ f.original_name }}</span>
+      {% if can_edit %}
+      <form class="rename-form-inline" data-rename-form method="post" action="{{ url_for('rename', file_id=f.id) }}" hidden>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="text" name="file_name" maxlength="255" value="{{ f.original_name }}"
+               aria-label="File name">
+        <button class="primary" type="submit">Save</button>
+        <button type="button" data-cancel-rename>Cancel</button>
+        <span class="hint rename-hint">Ending stays the same; leaving it blank restores the uploaded name.</span>
+      </form>
+      {% endif %}
+    </div>
+    <div class="file-meta">{{ f.size_bytes|filesize }} · {{ f.created_at|datetimeformat }}</div>
+  </div>
+  <div class="file-actions">
+    <a class="button primary" href="{{ url_for('download', file_id=f.id) }}">Download</a>
+    {% if can_edit %}
+    <button type="button" data-rename-btn>Rename</button>
+    <form method="post" action="{{ url_for('delete', file_id=f.id) }}" class="delete-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="danger" type="submit">{{ 'Delete' if is_host else 'Delete my file' }}</button>
+    </form>
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}
+
+{% if is_host and all_files %}
+  <p class="zip-row">
+    <a class="button primary" href="{{ url_for('download_all_zip') }}">Download all as ZIP</a>
+    <span class="hint">Every file (yours and all users') in one archive, with a _manifest.txt.</span>
+  </p>
+{% endif %}
+
+<div class="columns">
+  {% if is_host %}
+    <section class="file-column" aria-label="Files sent by users">
+      <h3>Sent by users <span class="count">({{ user_files|length }})</span></h3>
+      <div class="file-list">
+        {% for f in user_files %}{{ file_item(f) }}{% endfor %}
+      </div>
+      {% if not user_files %}<p class="empty">No users have uploaded anything yet.</p>{% endif %}
+    </section>
+
+    <section class="file-column" aria-label="Files sent by the host">
+      <h3>Sent by host <span class="count">({{ host_files|length }})</span></h3>
+      <div class="file-list">
+        {% for f in host_files %}{{ file_item(f) }}{% endfor %}
+      </div>
+      {% if not host_files %}<p class="empty">You have not uploaded anything yet. Use the upload box above.</p>{% endif %}
+    </section>
+  {% else %}
+    <section class="file-column" aria-label="Files from the host">
+      <h3>From the host <span class="count">({{ host_files|length }})</span></h3>
+      <div class="file-list">
+        {% for f in host_files %}{{ file_item(f) }}{% endfor %}
+      </div>
+      {% if not host_files %}<p class="empty">The host has not shared any files yet.</p>{% endif %}
+    </section>
+
+    <section class="file-column" aria-label="My file">
+      <h3>My file <span class="count">({{ my_files|length }})</span></h3>
+      <p class="hint">One file is kept for this browser. Uploading a new one replaces it; “Delete my file” removes it.</p>
+      <div class="file-list">
+        {% for f in my_files %}{{ file_item(f) }}{% endfor %}
+      </div>
+      {% if not my_files %}<p class="empty">You have not uploaded anything from this browser yet.</p>{% endif %}
+    </section>
+  {% endif %}
+</div>
